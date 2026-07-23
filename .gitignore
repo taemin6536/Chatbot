@@ -1,0 +1,23 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+venv/
+env/
+
+# 환경설정 (비밀정보 포함)
+.env
+
+# 원본 문서 (용량/보안상 저장소에 넣지 않음 — data/docs/ 에 수동 배치)
+data/docs/*
+!data/docs/.gitkeep
+
+# IDE / OS
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+
+# 로그/임시
+*.log
