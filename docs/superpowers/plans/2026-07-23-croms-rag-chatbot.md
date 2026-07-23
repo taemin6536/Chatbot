@@ -39,6 +39,8 @@
 
 목표: 폴더/의존성/설정 파일을 만들고 Docker Postgres + Ollama 모델을 준비한다. (설정 태스크라 TDD 아님)
 
+> 참고: 이 저장소는 이미 `git init` 완료 상태이며 `.gitignore`와 `data/docs/`(+ `.gitkeep`)도 존재한다. 아래 커밋 스텝들이 그대로 동작한다. (처음부터 새로 시작하는 경우엔 `git init` → `.gitignore` 생성 → `data/docs/` 폴더 생성을 먼저 하면 된다.)
+
 **Files:**
 - Create: `docker-compose.yml`, `requirements.txt`, `.env.example`, `pytest.ini`
 - Create: `src/__init__.py`, `tests/__init__.py`
@@ -334,7 +336,6 @@ from src.ingest import load_documents
 def test_load_documents_reads_docx_with_source(tmp_path):
     d = docx.Document()
     d.add_paragraph("CROMS는 로봇 관제 시스템입니다.")
-    (tmp_path / "croms_guide.docx").write_bytes(b"")  # placeholder, 아래서 덮어씀
     fp = tmp_path / "croms_guide.docx"
     d.save(str(fp))
 
@@ -791,10 +792,14 @@ if not ok_db:
 if not ok_ollama:
     st.error(f"Ollama에 연결할 수 없습니다. Ollama를 실행하세요.\n\n{ollama_info}")
     st.stop()
-if config.llm_model not in ollama_info or config.embed_model not in ollama_info:
+# Ollama는 태그를 붙여 보고하므로(bge-m3 → bge-m3:latest) 태그 앞부분으로 비교
+installed = {name.split(":")[0] for name in ollama_info}
+missing = {config.llm_model.split(":")[0], config.embed_model.split(":")[0]} - installed
+if missing:
     st.warning(
-        f"필요한 모델이 안 보입니다. `ollama pull {config.llm_model}` / "
-        f"`ollama pull {config.embed_model}` 를 실행하세요. (설치됨: {ollama_info})"
+        f"필요한 모델이 안 보입니다: {missing}. "
+        f"`ollama pull {config.llm_model}` / `ollama pull {config.embed_model}` 를 실행하세요. "
+        f"(설치됨: {ollama_info})"
     )
 
 # --- 대화 히스토리 ---
