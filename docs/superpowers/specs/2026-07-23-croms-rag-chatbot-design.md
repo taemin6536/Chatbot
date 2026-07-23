@@ -54,8 +54,10 @@ CROMS 사용설명 가이드와 VDA5050 연동규격서(둘 다 `.docx`) 내용�
 - **PostgreSQL + pgvector: Docker로 실행** (`pgvector/pgvector:pg16` 이미지 → DB + 벡터 확장 한 번에).
   `docker-compose.yml`로 관리.
 - **Ollama: Windows 네이티브 설치** — Docker로 GPU를 물리려면 WSL2 + nvidia-container-toolkit 세팅이
-  번거로우므로, GPU를 자동으로 잡는 네이티브 설치를 사용한다. 모델은 `ollama pull qwen2.5`,
+  번거로우므로, GPU를 자동으로 잡는 네이티브 설치를 사용한다. 모델은 `ollama pull qwen2.5:7b`,
   `ollama pull bge-m3`로 받는다.
+  (주의: pull 태그와 `LLM_MODEL` 설정값은 **정확히 동일한 태그**여야 한다. `qwen2.5`(=`:latest`)와
+  `qwen2.5:7b`는 Ollama에서 별개 태그이며, 오프라인 환경에서 미설치 태그를 요청하면 네트워크 pull을 시도해 실패한다.)
 
 ## 4. 폴더 구조 (Project Structure)
 
@@ -69,7 +71,7 @@ croms-chatbot/
 ├── README.md                # 설치/실행 순서 안내
 ├── data/
 │   └── docs/                # 원본 .docx 2개를 넣는 위치
-└── src/
+├── src/
     ├── __init__.py
     ├── config.py            # 설정 로딩 (환경변수 → 상수)
     ├── ingest.py            # 적재 파이프라인 (docx→청킹→임베딩→저장)
@@ -170,8 +172,9 @@ RAG 프롬프트 템플릿에 `{context}`(검색된 청크 결합)와 `{question
 | Ollama 서버 꺼짐 | 친절한 안내 메시지 + 실행 방법("Ollama를 켜주세요") |
 | Postgres 연결 실패 | "먼저 `docker compose up -d` 실행하세요" 안내 |
 | 벡터 테이블 비어있음(적재 전) | "먼저 `python -m src.ingest` 실행하세요" 안내 |
-| 모델 미설치 | `ollama pull qwen2.5` / `ollama pull bge-m3` 안내 |
-| 검색 결과 관련성 낮음/없음 | "관련 내용을 찾지 못했습니다" 응답 (환각 방지) |
+| 모델 미설치 | `ollama pull qwen2.5:7b` / `ollama pull bge-m3` 안내 |
+| 검색 결과 관련성 낮음 | **프롬프트 기반 거절** — top-k=5는 항상 5개 청크를 반환하므로 별도 유사도 임계값 게이트는 두지 않는다. §7 프롬프트가 근거 부족 시 "문서에서 찾을 수 없습니다"로 답하도록 위임한다. (유사도 점수 임계값 필터는 옵션, §12 참고) |
+| 벡터 스토어 자체가 빔 | 위 "벡터 테이블 비어있음" 행과 동일하게 적재 안내 |
 
 ## 11. 테스트 전략 (Testing)
 
@@ -188,6 +191,7 @@ RAG 프롬프트 템플릿에 `{context}`(검색된 청크 결합)와 `{question
 - 문서 자동 감시/재적재, 증분 적재 — 초기엔 수동 재적재
 - 사용자 인증, 멀티유저, 배포/호스팅 — 로컬 단일 사용자 전제
 - 표/이미지 고급 파싱 — 필요 시 로더 교체로 대응
+- 검색 유사도 점수 임계값(threshold) 필터 — MVP는 프롬프트 기반 거절로 대체, 필요 시 후속 추가
 
 ## 13. 구축 순서 개요 (High-level Build Order)
 
