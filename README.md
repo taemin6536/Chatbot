@@ -20,10 +20,18 @@ ollama pull bge-m3
 ```
 
 ## 문서 적재
-`data/docs/` 에 .docx 파일을 넣고:
+지원 포맷: **.docx / .pdf / .md / .txt**. `data/docs/` 에 문서를 넣습니다.
+
+VDA5050 공식 규격서(공개 문서)는 자동으로 내려받을 수 있습니다:
+```powershell
+python -m src.fetch_public_docs      # data/docs/VDA5050_EN.md (release/2.1.0) 로 저장
+```
+
+문서를 넣은 뒤 적재:
 ```powershell
 python -m src.ingest
 ```
+> 내부 문서(매뉴얼·연동규격서)는 로컬에만 두면 되고, 공개 규격서만 위 명령으로 1회 다운로드합니다. 질의는 여전히 오프라인입니다.
 > 재적재는 기존 컬렉션을 비우고 다시 넣습니다. 앱이 실행 중일 때 재적재했다면, 앱을 재시작(또는 캐시 초기화)해야 최신 내용이 반영됩니다.
 
 ## 실행

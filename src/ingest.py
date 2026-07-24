@@ -1,6 +1,10 @@
 from pathlib import Path
 
-from langchain_community.document_loaders import Docx2txtLoader
+from langchain_community.document_loaders import (
+    Docx2txtLoader,
+    PyPDFLoader,
+    TextLoader,
+)
 from langchain_text_splitters import RecursiveCharacterTextSplitter
 
 from src.config import load_config
@@ -8,12 +12,36 @@ from src.retriever import get_embeddings, get_vectorstore
 
 DOCS_DIR = "data/docs"
 
+# 확장자(소문자) → LangChain 로더 클래스
+_LOADERS = {
+    ".docx": Docx2txtLoader,
+    ".pdf": PyPDFLoader,
+    ".md": TextLoader,
+    ".txt": TextLoader,
+}
+
+
+def _loader_class(suffix: str):
+    """확장자(대소문자 무시)에 해당하는 로더 클래스 또는 None."""
+    return _LOADERS.get(suffix.lower())
+
 
 def load_documents(docs_dir: str):
-    """docs_dir 안의 모든 .docx를 로드하고 source=파일명 메타데이터를 붙인다."""
+    """docs_dir 안의 지원 포맷(.docx/.pdf/.md/.txt) 문서를 로드하고
+    source=파일명 메타데이터를 붙인다. 지원하지 않는 파일은 건너뛴다."""
     documents = []
-    for path in sorted(Path(docs_dir).glob("*.docx")):
-        loaded = Docx2txtLoader(str(path)).load()
+    for path in sorted(Path(docs_dir).iterdir()):
+        if not path.is_file():
+            continue
+        loader_cls = _loader_class(path.suffix)
+        if loader_cls is None:
+            continue
+        loader = (
+            loader_cls(str(path), encoding="utf-8")
+            if loader_cls is TextLoader
+            else loader_cls(str(path))
+        )
+        loaded = loader.load()
         for doc in loaded:
             doc.metadata["source"] = path.name
         documents.extend(loaded)
@@ -33,7 +61,9 @@ def chunk_documents(documents, chunk_size: int, chunk_overlap: int):
 def ingest(config, docs_dir: str = DOCS_DIR):
     documents = load_documents(docs_dir)
     if not documents:
-        raise SystemExit(f"'{docs_dir}' 에 .docx 파일이 없습니다. 문서를 넣고 다시 실행하세요.")
+        raise SystemExit(
+            f"'{docs_dir}' 에 지원 문서(.docx/.pdf/.md/.txt)가 없습니다. 문서를 넣고 다시 실행하세요."
+        )
     chunks = chunk_documents(documents, config.chunk_size, config.chunk_overlap)
 
     embeddings = get_embeddings(config)
