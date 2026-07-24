@@ -37,8 +37,21 @@ def test_load_documents_skips_unsupported_files(tmp_path):
     assert load_documents(str(tmp_path)) == []
 
 
+def test_load_documents_skips_unreadable_but_keeps_rest(tmp_path):
+    # 인코딩 문제로 로드 실패하는 파일이 있어도 정상 문서는 살아남아야 함
+    (tmp_path / "ok.md").write_text("좋은 문서 VDA5050", encoding="utf-8")
+    (tmp_path / "bad.txt").write_bytes("한글".encode("cp949"))  # utf-8-sig로 디코드 실패
+    docs = load_documents(str(tmp_path))
+    assert len(docs) == 1
+    assert docs[0].metadata["source"] == "ok.md"
+
+
 def test_load_documents_empty_dir_returns_empty(tmp_path):
     assert load_documents(str(tmp_path)) == []
+
+
+def test_load_documents_missing_dir_returns_empty(tmp_path):
+    assert load_documents(str(tmp_path / "does_not_exist")) == []
 
 
 def test_loader_class_dispatch():
@@ -46,5 +59,5 @@ def test_loader_class_dispatch():
     assert _loader_class(".PDF") is PyPDFLoader  # 대소문자 무시
     assert _loader_class(".md") is TextLoader
     assert _loader_class(".txt") is TextLoader
-    assert _loader_class(".gitkeep") is None
+    assert _loader_class("") is None  # 확장자 없는 파일(.gitkeep 등)
     assert _loader_class(".csv") is None

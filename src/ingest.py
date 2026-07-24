@@ -28,20 +28,30 @@ def _loader_class(suffix: str):
 
 def load_documents(docs_dir: str):
     """docs_dir 안의 지원 포맷(.docx/.pdf/.md/.txt) 문서를 로드하고
-    source=파일명 메타데이터를 붙인다. 지원하지 않는 파일은 건너뛴다."""
+    source=파일명 메타데이터를 붙인다. 지원하지 않는 파일은 건너뛴다.
+
+    폴더가 없으면 빈 리스트를 반환하고, 개별 파일 로드에 실패하면(인코딩/손상 등)
+    경고만 남기고 그 파일만 건너뛰어 나머지 문서 적재를 이어간다."""
+    docs_path = Path(docs_dir)
+    if not docs_path.is_dir():
+        return []
     documents = []
-    for path in sorted(Path(docs_dir).iterdir()):
+    for path in sorted(docs_path.iterdir()):
         if not path.is_file():
             continue
         loader_cls = _loader_class(path.suffix)
         if loader_cls is None:
             continue
         loader = (
-            loader_cls(str(path), encoding="utf-8")
+            loader_cls(str(path), encoding="utf-8-sig")  # BOM 자동 제거 + UTF-8
             if loader_cls is TextLoader
             else loader_cls(str(path))
         )
-        loaded = loader.load()
+        try:
+            loaded = loader.load()
+        except Exception as exc:  # noqa: BLE001
+            print(f"경고: '{path.name}' 로드 실패, 건너뜁니다 ({exc})")
+            continue
         for doc in loaded:
             doc.metadata["source"] = path.name
         documents.extend(loaded)

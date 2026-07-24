@@ -1,6 +1,6 @@
 # CROMS RAG 챗봇
 
-CROMS 가이드 / VDA5050 규격서(.docx)에 대해 문서 근거로 답하는 로컬 RAG 챗봇.
+CROMS 매뉴얼·연동규격서와 VDA5050 규격서(.docx / .pdf / .md)에 대해 문서 근거로 답하는 로컬 RAG 챗봇.
 
 ## 사전 준비
 - Python 3.10+
