@@ -5,7 +5,7 @@ from langchain_community.document_loaders import (
     TextLoader,
 )
 
-from src.ingest import load_documents, _loader_class
+from src.ingest import load_documents, _loader_class, classify_doc_type
 
 
 def test_load_documents_reads_docx_with_source(tmp_path):
@@ -52,6 +52,22 @@ def test_load_documents_empty_dir_returns_empty(tmp_path):
 
 def test_load_documents_missing_dir_returns_empty(tmp_path):
     assert load_documents(str(tmp_path / "does_not_exist")) == []
+
+
+def test_classify_doc_type():
+    assert classify_doc_type("VDA5050_EN.md") == "standard"
+    assert classify_doc_type("vda5050_en.md") == "standard"
+    assert classify_doc_type("CROMS_VDA5050_연동규격서_v1.docx") == "croms"
+    assert classify_doc_type("CROMS_매뉴얼_20260510.pdf") == "croms"
+
+
+def test_load_documents_sets_doc_type(tmp_path):
+    (tmp_path / "VDA5050_EN.md").write_text("표준 내용", encoding="utf-8")
+    (tmp_path / "CROMS_note.md").write_text("크롬스 내용", encoding="utf-8")
+    docs = load_documents(str(tmp_path))
+    by = {d.metadata["source"]: d.metadata["doc_type"] for d in docs}
+    assert by["VDA5050_EN.md"] == "standard"
+    assert by["CROMS_note.md"] == "croms"
 
 
 def test_loader_class_dispatch():

@@ -15,6 +15,16 @@ def test_format_docs_handles_missing_source():
     assert "알 수 없음" in out
 
 
+def test_format_docs_labels_doc_type():
+    docs = [
+        Document(page_content="c", metadata={"source": "croms.docx", "doc_type": "croms"}),
+        Document(page_content="s", metadata={"source": "VDA5050_EN.md", "doc_type": "standard"}),
+    ]
+    out = format_docs(docs)
+    assert "CROMS 내부문서" in out
+    assert "VDA5050 표준" in out
+
+
 def test_system_prompt_enforces_grounding():
     # 환각 방지 문구가 시스템 프롬프트에 반드시 포함
     assert "찾을 수 없습니다" in SYSTEM_PROMPT

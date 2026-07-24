@@ -14,6 +14,8 @@ class Config:
     chunk_size: int
     chunk_overlap: int
     top_k: int
+    top_k_croms: int
+    top_k_standard: int
 
 
 def load_config(load_env: bool = True) -> Config:
@@ -29,7 +31,9 @@ def load_config(load_env: bool = True) -> Config:
         llm_model=os.getenv("LLM_MODEL", "qwen2.5:7b"),
         embed_model=os.getenv("EMBED_MODEL", "bge-m3"),
         collection_name=os.getenv("COLLECTION_NAME", "croms_docs"),
-        chunk_size=int(os.getenv("CHUNK_SIZE", "1000")),
-        chunk_overlap=int(os.getenv("CHUNK_OVERLAP", "150")),
+        chunk_size=int(os.getenv("CHUNK_SIZE", "500")),
+        chunk_overlap=int(os.getenv("CHUNK_OVERLAP", "100")),
         top_k=int(os.getenv("TOP_K", "5")),
+        top_k_croms=int(os.getenv("TOP_K_CROMS", "8")),
+        top_k_standard=int(os.getenv("TOP_K_STANDARD", "3")),
     )

@@ -26,6 +26,15 @@ def _loader_class(suffix: str):
     return _LOADERS.get(suffix.lower())
 
 
+def classify_doc_type(filename: str) -> str:
+    """파일명으로 문서 종류를 분류한다.
+
+    VDA5050 공개 표준 문서(VDA5050_EN.md 등)는 'standard', 그 외 CROMS 내부 문서는 'croms'.
+    (CROMS_VDA5050_연동규격서... 처럼 'CROMS'로 시작하는 내부 문서는 croms로 분류됨)
+    """
+    return "standard" if filename.lower().startswith("vda5050") else "croms"
+
+
 def load_documents(docs_dir: str):
     """docs_dir 안의 지원 포맷(.docx/.pdf/.md/.txt) 문서를 로드하고
     source=파일명 메타데이터를 붙인다. 지원하지 않는 파일은 건너뛴다.
@@ -52,8 +61,10 @@ def load_documents(docs_dir: str):
         except Exception as exc:  # noqa: BLE001
             print(f"경고: '{path.name}' 로드 실패, 건너뜁니다 ({exc})")
             continue
+        doc_type = classify_doc_type(path.name)
         for doc in loaded:
             doc.metadata["source"] = path.name
+            doc.metadata["doc_type"] = doc_type
         documents.extend(loaded)
     return documents
 

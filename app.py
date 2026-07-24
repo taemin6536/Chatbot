@@ -1,7 +1,7 @@
 import streamlit as st
 
 from src.config import load_config
-from src.retriever import get_retriever
+from src.retriever import get_vectorstore, retrieve
 from src.chain import build_answer_chain
 from src.prompts import format_docs
 from src.health import check_ollama, check_db, missing_models
@@ -13,8 +13,8 @@ config = load_config()
 
 
 @st.cache_resource
-def _retriever():
-    return get_retriever(config)
+def _vectorstore():
+    return get_vectorstore(config)
 
 
 @st.cache_resource
@@ -54,7 +54,7 @@ if prompt := st.chat_input("문서에 대해 질문하세요"):
         st.markdown(prompt)
 
     with st.chat_message("assistant"):
-        docs = _retriever().invoke(prompt)
+        docs = retrieve(config, prompt, _vectorstore())
         if not docs:
             answer = "문서에서 찾을 수 없습니다. (적재된 문서가 없다면 `python -m src.ingest` 를 먼저 실행하세요.)"
             st.markdown(answer)
@@ -63,8 +63,10 @@ if prompt := st.chat_input("문서에 대해 질문하세요"):
             answer = st.write_stream(
                 _chain().stream({"context": context, "question": prompt})
             )
+            labels = {"croms": "CROMS 내부문서", "standard": "VDA5050 표준"}
             with st.expander("참고한 문서"):
                 for i, d in enumerate(docs, 1):
-                    st.markdown(f"**[{i}] {d.metadata.get('source', '?')}**")
+                    tag = labels.get(d.metadata.get("doc_type"), "문서")
+                    st.markdown(f"**[{i}] [{tag}] {d.metadata.get('source', '?')}**")
                     st.caption(d.page_content[:500])
     st.session_state.messages.append({"role": "assistant", "content": answer})
