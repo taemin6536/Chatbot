@@ -3,6 +3,11 @@ from pathlib import Path
 from langchain_community.document_loaders import Docx2txtLoader
 from langchain_text_splitters import RecursiveCharacterTextSplitter
 
+from src.config import load_config
+from src.retriever import get_embeddings, get_vectorstore
+
+DOCS_DIR = "data/docs"
+
 
 def load_documents(docs_dir: str):
     """docs_dir 안의 모든 .docx를 로드하고 source=파일명 메타데이터를 붙인다."""
@@ -23,3 +28,27 @@ def chunk_documents(documents, chunk_size: int, chunk_overlap: int):
         separators=["\n\n", "\n", ". ", "。", " ", ""],
     )
     return splitter.split_documents(documents)
+
+
+def ingest(config, docs_dir: str = DOCS_DIR):
+    documents = load_documents(docs_dir)
+    if not documents:
+        raise SystemExit(f"'{docs_dir}' 에 .docx 파일이 없습니다. 문서를 넣고 다시 실행하세요.")
+    chunks = chunk_documents(documents, config.chunk_size, config.chunk_overlap)
+
+    embeddings = get_embeddings(config)
+    vectorstore = get_vectorstore(config, embeddings)
+    # 재적재: 기존 컬렉션을 비워 중복/구버전 잔존을 방지
+    try:
+        vectorstore.delete_collection()
+    except Exception:  # noqa: BLE001
+        pass
+    vectorstore = get_vectorstore(config, embeddings)
+    vectorstore.add_documents(chunks)
+
+    print(f"적재 완료: 문서 {len(documents)}개 → 청크 {len(chunks)}개")
+    return len(chunks)
+
+
+if __name__ == "__main__":
+    ingest(load_config())
