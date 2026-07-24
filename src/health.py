@@ -18,6 +18,23 @@ def to_psycopg_dsn(postgres_url: str) -> str:
     return postgres_url
 
 
+def model_installed(model: str, installed) -> bool:
+    """설정한 모델명이 실제 설치 목록에 있는지 판정한다.
+
+    태그를 명시하면(qwen2.5:7b) 정확히 일치해야 하고(잘못된 태그 감지),
+    태그를 생략하면(bge-m3) Ollama가 :latest로 저장하므로 :latest도 허용한다.
+    """
+    installed = set(installed)
+    if ":" in model:
+        return model in installed
+    return model in installed or f"{model}:latest" in installed
+
+
+def missing_models(models, installed):
+    """설치 목록에 없는 설정 모델들의 집합을 반환한다."""
+    return {m for m in models if not model_installed(m, installed)}
+
+
 def check_ollama(config: Config):
     """(ok, 설치된 모델명 리스트 또는 에러메시지) 반환."""
     try:

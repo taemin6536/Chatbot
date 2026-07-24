@@ -4,7 +4,7 @@ from src.config import load_config
 from src.retriever import get_retriever
 from src.chain import build_answer_chain
 from src.prompts import format_docs
-from src.health import check_ollama, check_db
+from src.health import check_ollama, check_db, missing_models
 
 st.set_page_config(page_title="CROMS RAG 챗봇", page_icon="🤖")
 st.title("CROMS / VDA5050 문서 챗봇")
@@ -31,9 +31,8 @@ if not ok_db:
 if not ok_ollama:
     st.error(f"Ollama에 연결할 수 없습니다. Ollama를 실행하세요.\n\n{ollama_info}")
     st.stop()
-# Ollama는 태그를 붙여 보고하므로(bge-m3 → bge-m3:latest) 태그 앞부분으로 비교
-installed = {name.split(":")[0] for name in ollama_info}
-missing = {config.llm_model.split(":")[0], config.embed_model.split(":")[0]} - installed
+# 태그를 명시한 모델은 정확히, 생략한 모델은 :latest까지 허용해서 설치 여부 판정
+missing = missing_models([config.llm_model, config.embed_model], ollama_info)
 if missing:
     st.warning(
         f"필요한 모델이 안 보입니다: {missing}. "
