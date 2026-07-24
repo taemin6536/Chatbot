@@ -24,6 +24,7 @@ ollama pull bge-m3
 ```powershell
 python -m src.ingest
 ```
+> 재적재는 기존 컬렉션을 비우고 다시 넣습니다. 앱이 실행 중일 때 재적재했다면, 앱을 재시작(또는 캐시 초기화)해야 최신 내용이 반영됩니다.
 
 ## 실행
 ```powershell
